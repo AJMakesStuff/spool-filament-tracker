@@ -5,7 +5,7 @@ function setTheme(theme, persist = true) {
   document.documentElement.dataset.theme = dark ? 'dark' : 'light';
   const button = document.querySelector('#theme-toggle');
   if (button) {
-    button.textContent = dark ? '☀ Light mode' : '☾ Dark mode';
+    button.textContent = dark ? '☀ Light' : '☾ Dark';
     button.setAttribute('aria-pressed', String(dark));
   }
   if (persist) {

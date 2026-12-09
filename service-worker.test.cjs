@@ -14,7 +14,7 @@ test('worker serves the offline shell and leaves shared state and writes on the 
   vm.runInNewContext(fs.readFileSync('service-worker.js', 'utf8'), {
     URL,
     self: { location: { origin: 'https://spool.test' }, addEventListener: (name, handler) => handlers[name] = handler },
-    caches: { open: async () => cache, keys: async () => ['spool-shell-v0', 'spool-shell-v1', 'other-app'], delete: async key => deleted.push(key) },
+    caches: { open: async () => cache, keys: async () => ['spool-shell-v0', 'spool-shell-v3', 'other-app'], delete: async key => deleted.push(key) },
     fetch: async () => { throw Error('Offline'); }
   });
   let work;

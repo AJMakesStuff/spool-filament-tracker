@@ -3,7 +3,7 @@
 // Bump the version whenever the app shell changes. Updates activate after all
 // tabs using the previous worker close, keeping each shell version consistent.
 const CACHE_PREFIX = 'spool-shell-';
-const CACHE_NAME = CACHE_PREFIX + 'v1';
+const CACHE_NAME = CACHE_PREFIX + 'v3';
 const SHELL = ['/', '/index.html', '/styles.css', '/theme.js', '/data.js', '/app.js', '/icon.svg', '/manifest.json'];
 
 self.addEventListener('install', event => {

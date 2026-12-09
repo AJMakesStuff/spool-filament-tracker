@@ -3,6 +3,8 @@
 const BRANDS = ['Anycubic', 'Bambu Lab', 'ColorFabb', 'Creality', 'ELEGOO', 'eSUN', 'Flashforge', 'Hatchbox', 'Kingroon', 'Overture', 'Polymaker', 'Prusament', 'QIDI', 'Siraya Tech', 'SUNLU', 'Voxelab'];
 const $ = selector => document.querySelector(selector);
 const escapeHtml = value => String(value ?? '').replace(/[&<>"']/g, char => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[char]));
+const icon = name => `<svg class="i" aria-hidden="true"><use href="#i-${name}"/></svg>`;
+const stockLevel = s => s.remaining <= 0 ? 'empty' : s.remaining / s.total <= .2 ? 'low' : s.remaining / s.total <= .45 ? 'mid' : 'ok';
 const round = n => Math.round(n * 10) / 10;
 const format = n => Number(n).toLocaleString(undefined, { maximumFractionDigits: 1 });
 const uid = () => globalThis.crypto?.randomUUID?.() || `${Date.now()}-${Math.random().toString(36).slice(2)}`;
@@ -68,7 +70,7 @@ async function save() {
   } catch (error) { state = JSON.parse(committed); render(); storageWarning(error.message); toast(error.message); return false; }
   finally { saving = false; lockControls(); }
 }
-function toast(message) { clearTimeout(toastTimer); $('#toast').textContent = message; $('#toast').hidden = false; toastTimer = setTimeout(() => $('#toast').hidden = true, 4000); }
+function toast(message) { clearTimeout(toastTimer); $('#toast').textContent = message; $('#toast').hidden = true; void $('#toast').offsetWidth; $('#toast').hidden = false; toastTimer = setTimeout(() => $('#toast').hidden = true, 4000); }
 function confirmAction(title, message, accept = 'Confirm') {
   $('#confirm-title').textContent = title; $('#confirm-message').textContent = message; $('#confirm-accept').textContent = accept;
   const dialog = $('#confirm-dialog'); dialog.returnValue = ''; dialog.showModal();
@@ -90,8 +92,8 @@ function renderInventory() {
     control.innerHTML = '<option value="">' + label + '</option>' + values.map(value => '<option value="' + escapeHtml(value) + '">' + escapeHtml(value) + '</option>').join('');
     control.value = values.includes(selected) ? selected : '';
   }
-  const query = $('#search').value.toLowerCase().trim(), material = $('#material-filter').value;
-  let spools = state.spools.filter(s => (!$('#brand-filter').value || s.brand === $('#brand-filter').value) && (!query || [s.name, s.brand, s.material, s.colorName, s.location, s.notes].some(v => v.toLowerCase().includes(query))) && (!material || s.material === material));
+  const query = $('#search').value.toLowerCase().trim(), material = $('#material-filter').value, stock = $('#stock-filter').value;
+  let spools = state.spools.filter(s => (!$('#brand-filter').value || s.brand === $('#brand-filter').value) && (!query || [s.name, s.brand, s.material, s.colorName, s.location, s.notes].some(v => v.toLowerCase().includes(query))) && (!material || s.material === material) && (!stock || (stock === 'low' ? ['low', 'empty'].includes(stockLevel(s)) : ['ok', 'mid'].includes(stockLevel(s)))));
   const sorts = {
     newest: (a, b) => b.createdAt - a.createdAt,
     oldest: (a, b) => a.createdAt - b.createdAt,
@@ -104,13 +106,14 @@ function renderInventory() {
   };
   const compare = sorts[$('#sort').value] || sorts.newest;
   spools.sort((a, b) => compare(a, b) || a.name.localeCompare(b.name) || a.id.localeCompare(b.id));
-  $('#reset-filters').hidden = !['search', 'material-filter', 'brand-filter'].some(id => $('#' + id).value);
+  $('#reset-filters').hidden = !['search', 'material-filter', 'brand-filter', 'stock-filter'].some(id => $('#' + id).value);
   $('#library-count').textContent = spools.length;
   $('#empty-state').hidden = state.spools.length !== 0;
   $('#no-results').hidden = state.spools.length === 0 || spools.length !== 0;
   $('#spool-grid').innerHTML = spools.map(s => {
-    const percent = Math.round(s.remaining / s.total * 100), low = s.remaining / s.total <= .2;
-    return `<article class="spool-card" data-spool-id="${escapeHtml(s.id)}" style="--spool-color:${s.color}"><div class="spool-visual"><span class="material-badge">${escapeHtml(s.material)}</span>${low ? `<span class="stock-badge">${s.remaining === 0 ? 'Empty spool' : '↘ Low stock'}</span>` : ''}<div class="spool-art" aria-hidden="true"></div></div><div class="card-body"><p class="card-brand">${escapeHtml(s.brand)}<span class="list-material">${escapeHtml(s.material)}</span></p><h3 title="${escapeHtml(s.name)}"><button class="summary-trigger" data-action="summary" data-id="${escapeHtml(s.id)}" aria-haspopup="dialog" title="View filament summary">${escapeHtml(s.name)}</button></h3><div class="card-meta"><span class="color-dot"></span>${escapeHtml(s.colorName)} <span>·</span> ${escapeHtml(s.diameter)} mm</div><div class="remaining-label"><strong>${format(s.remaining)} <small>/ ${format(s.total)} g</small></strong><span>${percent}% left</span></div><div class="progress ${low ? 'low' : ''}" role="meter" aria-label="Filament remaining" aria-valuemin="0" aria-valuemax="${s.total}" aria-valuenow="${s.remaining}"><span style="width:${percent}%"></span></div><p class="card-location">⌑ &nbsp;${escapeHtml(s.location || 'No location set')}</p><div class="card-actions"><button class="button" data-action="log" data-id="${escapeHtml(s.id)}" ${s.remaining <= 0 ? 'disabled' : ''}>＋ Log print</button><button class="icon-button" data-action="edit" data-id="${escapeHtml(s.id)}" title="Edit filament" aria-label="Edit ${escapeHtml(s.name)}">✎</button><button class="icon-button" data-action="delete" data-id="${escapeHtml(s.id)}" title="Delete filament" aria-label="Delete ${escapeHtml(s.name)}">×</button></div></div></article>`;
+    const percent = Math.round(s.remaining / s.total * 100), level = stockLevel(s), low = level === 'low' || level === 'empty', id = escapeHtml(s.id), name = escapeHtml(s.name);
+    const badge = low ? `<span class="stock-badge ${level}">${icon('alert')}${level === 'empty' ? 'Empty' : 'Low stock'}</span>` : '';
+    return `<article class="spool-card" data-stock="${level}" data-spool-id="${id}" style="--spool-color:${s.color};--pct:${Math.max(0, Math.min(1, s.remaining / s.total)).toFixed(3)}"><div class="spool-visual"><span class="material-badge">${escapeHtml(s.material)}</span>${badge}<div class="spool-art" aria-hidden="true"></div></div><div class="card-body"><p class="card-brand">${escapeHtml(s.brand)}<span class="list-material">${escapeHtml(s.material)}</span></p><h3 title="${name}"><button class="summary-trigger" data-action="summary" data-id="${id}" aria-haspopup="dialog" title="View filament summary">${name}</button></h3><div class="card-meta"><span class="color-dot"></span>${escapeHtml(s.colorName)} <span>·</span> ${escapeHtml(s.diameter)} mm</div><div class="remaining-label"><strong>${format(s.remaining)} <small>/ ${format(s.total)} g</small></strong><span>${percent}%</span></div><div class="progress ${level}" role="meter" aria-label="Filament remaining" aria-valuemin="0" aria-valuemax="${s.total}" aria-valuenow="${s.remaining}"><span style="width:${percent}%"></span></div><p class="card-location">${icon('pin')}${escapeHtml(s.location || 'No location set')}</p><div class="card-actions"><button class="button primary" data-action="log" data-id="${id}" ${s.remaining <= 0 ? 'disabled' : ''}>${icon('printer')}Log print</button><button class="icon-button" data-action="edit" data-id="${id}" title="Edit filament" aria-label="Edit ${name}">${icon('edit')}</button><button class="icon-button danger" data-action="delete" data-id="${id}" title="Delete filament" aria-label="Delete ${name}">${icon('trash')}</button></div></div></article>`;
   }).join('');
 }
 let summarySpoolId = null;
@@ -130,7 +133,7 @@ function openSummary(id) {
     ['Added', new Date(spool.createdAt).toLocaleDateString()]
   ];
   $('#summary-title').textContent = spool.name;
-  $('#summary-content').innerHTML = `<div class="summary-stock" style="--spool-color:${spool.color}"><span class="summary-swatch" aria-hidden="true"></span><div><strong>${format(spool.remaining)} g remaining</strong><p>of ${format(spool.total)} g · ${percent}% left · ${status}</p></div></div><div class="progress ${spool.remaining / spool.total <= .2 ? 'low' : ''}" role="meter" aria-label="Filament remaining" aria-valuemin="0" aria-valuemax="${spool.total}" aria-valuenow="${spool.remaining}"><span style="width:${percent}%"></span></div><dl class="summary-details">${details.map(([label, value]) => `<div><dt>${label}</dt><dd>${escapeHtml(value)}</dd></div>`).join('')}</dl><div class="summary-notes"><h3>Notes</h3><p>${escapeHtml(spool.notes || 'No notes added.')}</p></div>`;
+  $('#summary-content').innerHTML = `<div class="summary-stock" style="--spool-color:${spool.color}"><span class="summary-swatch" aria-hidden="true"></span><div><strong>${format(spool.remaining)} g remaining</strong><p>of ${format(spool.total)} g · ${percent}% left · ${status}</p></div></div><div class="progress ${stockLevel(spool)}" role="meter" aria-label="Filament remaining" aria-valuemin="0" aria-valuemax="${spool.total}" aria-valuenow="${spool.remaining}"><span style="width:${percent}%"></span></div><dl class="summary-details">${details.map(([label, value]) => `<div><dt>${label}</dt><dd>${escapeHtml(value)}</dd></div>`).join('')}</dl><div class="summary-notes"><h3>Notes</h3><p>${escapeHtml(spool.notes || 'No notes added.')}</p></div>`;
   $('#summary-log').disabled = spool.remaining <= 0;
   $('#summary-dialog').showModal();
 }
@@ -164,14 +167,29 @@ function setInventoryView(view, persist = true) {
 }
 function renderHistory() {
   $('#history-count').textContent = state.prints.length;
-  $('#history-list').innerHTML = state.prints.length ? [...state.prints].sort((a, b) => b.date.localeCompare(a.date) || b.createdAt - a.createdAt).map(p => `<article class="history-row"><div class="history-symbol">✓</div><div class="history-details"><h3>${escapeHtml(p.name)}</h3><p>${escapeHtml(p.spoolName)}</p>${p.notes ? `<p>${escapeHtml(p.notes)}</p>` : ''}</div><div class="history-weight">${format(p.grams)} g<small>${escapeHtml(new Date(p.date + 'T12:00:00').toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' }))}</small></div><button class="button secondary" data-undo="${escapeHtml(p.id)}">Undo</button></article>`).join('') : '<div class="empty-state"><div class="empty-icon">◷</div><h2>The making starts here.</h2><p>Choose “Log print” on a filament card to record a print and update your stock.</p><button class="button secondary" data-go-inventory>View filament library</button></div>';
+  if (!state.prints.length) {
+    $('#history-list').innerHTML = `<div class="empty-state"><div class="empty-icon">${icon('clock')}</div><h2>The making starts here.</h2><p>Choose “Log print” on a filament card to record a print and update your stock.</p><button class="button secondary" data-go-inventory>View filament library</button></div>`;
+    return;
+  }
+  const prints = [...state.prints].sort((a, b) => b.date.localeCompare(a.date) || b.createdAt - a.createdAt), groups = new Map();
+  for (const p of prints) { const key = p.date.slice(0, 7); if (!groups.has(key)) groups.set(key, []); groups.get(key).push(p); }
+  $('#history-list').innerHTML = [...groups].map(([key, items]) => {
+    const month = new Date(key + '-15T12:00:00').toLocaleDateString(undefined, { month: 'long', year: 'numeric' });
+    const rows = items.map(p => {
+      const spool = state.spools.find(s => s.id === p.spoolId);
+      return `<article class="history-row"><div class="history-symbol" style="--spool-color:${spool ? spool.color : 'var(--muted)'}">${icon('check')}</div><div class="history-details"><h3>${escapeHtml(p.name)}</h3><p>${escapeHtml(p.spoolName)}${spool ? '' : ' · spool removed'}</p>${p.notes ? `<p class="history-notes">${escapeHtml(p.notes)}</p>` : ''}</div><div class="history-weight">${format(p.grams)} g<small>${escapeHtml(new Date(p.date + 'T12:00:00').toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' }))}</small></div><button class="button secondary small" data-undo="${escapeHtml(p.id)}" title="Remove this print and restore its filament">${icon('undo')}Undo</button></article>`;
+    }).join('');
+    return `<section class="history-group"><h3 class="history-month">${escapeHtml(month)}<span>${items.length} ${items.length === 1 ? 'print' : 'prints'} · ${format(items.reduce((sum, p) => sum + p.grams, 0))} g</span></h3>${rows}</section>`;
+  }).join('');
 }
 function setPage(next) {
   page = next; $('#inventory-page').hidden = page !== 'inventory'; $('#history-page').hidden = page !== 'history';
-  $('.nav-item.active')?.classList.remove('active'); $(`[data-page="${page}"]`).classList.add('active');
+  document.querySelectorAll('.nav-item').forEach(item => { item.classList.remove('active'); item.removeAttribute?.('aria-current'); });
+  const active = $(`[data-page="${page}"]`); active.classList.add('active'); active.setAttribute?.('aria-current', 'page');
   $('#breadcrumb').textContent = page === 'inventory' ? 'Filament inventory' : 'Print history';
-  $('#page-title').innerHTML = page === 'inventory' ? 'Your filament, in focus<span>.</span>' : 'Look what you’ve made<span>.</span>';
-  $('#page-subtitle').textContent = page === 'inventory' ? 'Know what’s on hand. Make room for your next idea.' : 'A record of your prints, and the filament that brought them to life.';
+  $('#page-title').textContent = page === 'inventory' ? 'Filament inventory' : 'Print history';
+  $('#page-subtitle').textContent = page === 'inventory' ? 'Know what’s on hand before you start your next print.' : 'A record of your prints, and the filament that went into them.';
+  if (globalThis.scrollTo) globalThis.scrollTo({ top: 0 });
 }
 function updateBrandField() {
   const other = $('#brand-select').value === '__other__';
@@ -313,11 +331,22 @@ $('.brand').addEventListener('click', () => setPage('inventory'));
 $('#add-spool').addEventListener('click', () => openSpool()); $('#empty-add').addEventListener('click', () => openSpool());
 $('#material-filter').innerHTML += MATERIALS.map(m => `<option>${m}</option>`).join('');
 $('#spool-form select[name="material"]').innerHTML = MATERIALS.map(m => `<option>${m}</option>`).join('');
-for (const id of ['search', 'material-filter', 'brand-filter', 'sort']) $('#' + id).addEventListener(id === 'search' ? 'input' : 'change', renderInventory);
+for (const id of ['search', 'material-filter', 'brand-filter', 'stock-filter', 'sort']) $('#' + id).addEventListener(id === 'search' ? 'input' : 'change', renderInventory);
 function clearFilters() {
-  for (const id of ['search', 'material-filter', 'brand-filter']) $('#' + id).value = '';
+  for (const id of ['search', 'material-filter', 'brand-filter', 'stock-filter']) $('#' + id).value = '';
   renderInventory();
 }
+$('#stat-low-card').addEventListener('click', () => {
+  setPage('inventory'); clearFilters(); $('#stock-filter').value = 'low'; renderInventory();
+  $('#library-count').scrollIntoView?.({ behavior: 'smooth', block: 'center' });
+});
+document.addEventListener?.('keydown', event => {
+  if (event.defaultPrevented || event.metaKey || event.ctrlKey || event.altKey || document.querySelector('dialog[open]')) return;
+  const tag = event.target?.tagName, typing = ['INPUT', 'SELECT', 'TEXTAREA'].includes(tag) || event.target?.isContentEditable;
+  if (typing) { if (event.key === 'Escape' && event.target.id === 'search' && event.target.value) { event.target.value = ''; renderInventory(); } return; }
+  if (event.key === '/') { event.preventDefault(); setPage('inventory'); $('#search').focus(); }
+  else if ((event.key === 'n' || event.key === 'N') && !saving && !loading && revision !== null) { event.preventDefault(); openSpool(); }
+});
 $('#clear-filters').addEventListener('click', clearFilters);
 $('#reset-filters').addEventListener('click', clearFilters);
 $('#export-btn').addEventListener('click', () => {

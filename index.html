@@ -4,7 +4,8 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
-  <meta name="theme-color" content="#25272a">
+  <meta name="theme-color" content="#f3f2fb" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#0c0b17" media="(prefers-color-scheme: dark)">
   <title>Spool — Filament Studio</title>
   <link rel="icon" href="/icon.svg" type="image/svg+xml">
   <link rel="manifest" href="/manifest.json">
@@ -24,78 +25,87 @@
 </head>
 
 <body>
-  <aside class="sidebar">
-    <a class="brand" href="#inventory"><span class="brand-mark">s</span> spool<span class="brand-dot">.</span></a>
-    <div class="workspace"><span class="workspace-icon">▧</span>
-      <div>My print studio<small>PERSONAL WORKSPACE</small></div>
-    </div>
-    <p class="nav-label">WORKSPACE</p>
-    <nav aria-label="Main navigation">
-      <button class="nav-item active" data-page="inventory"><span>▦</span> Filament inventory <b
-          id="nav-count">0</b></button>
-      <button class="nav-item" data-page="history"><span>◷</span> Print history</button>
-    </nav>
-    <div class="sidebar-bottom">
-      <div class="local-badge"><i></i> Shared server storage</div>
-      <p>One collection. Every device.</p><button id="export-btn" class="sidebar-action">↗ &nbsp; Export
-        backup</button><button id="import-btn" class="sidebar-action">↙ &nbsp; Import backup</button><input type="file"
-        id="import-file" accept="application/json,.json" hidden>
-    </div>
-  </aside>
-  <main>
-    <header class="topbar"><span>Workspace <span class="breadcrumb">/</span> <strong id="breadcrumb">Filament
-          inventory</strong></span>
-      <div class="topbar-actions"><span class="studio-tag"><i></i> READY TO CREATE</span><button type="button"
-          id="theme-toggle" class="button secondary" aria-label="Dark mode" aria-pressed="false">☾ Dark mode</button>
+  <svg xmlns="http://www.w3.org/2000/svg" width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+    <defs>
+      <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+      <symbol id="i-edit" viewBox="0 0 24 24"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></symbol>
+      <symbol id="i-trash" viewBox="0 0 24 24"><path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6M10 11v6M14 11v6"/></symbol>
+      <symbol id="i-grid" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></symbol>
+      <symbol id="i-list" viewBox="0 0 24 24"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></symbol>
+      <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7.5"/><path d="m21 21-4.3-4.3"/></symbol>
+      <symbol id="i-layers" viewBox="0 0 24 24"><path d="m12 2 10 5-10 5L2 7z"/><path d="m2 17 10 5 10-5M2 12l10 5 10-5"/></symbol>
+      <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5"/><path d="M12 6.5V12l3.5 2"/></symbol>
+      <symbol id="i-download" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3"/></symbol>
+      <symbol id="i-upload" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M17 8l-5-5-5 5M12 3v12"/></symbol>
+      <symbol id="i-check" viewBox="0 0 24 24"><path d="m20 6-11 11-5-5"/></symbol>
+      <symbol id="i-alert" viewBox="0 0 24 24"><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0zM12 9v4M12 17h.01"/></symbol>
+      <symbol id="i-pin" viewBox="0 0 24 24"><path d="M20 10c0 6-8 12-8 12S4 16 4 10a8 8 0 0 1 16 0z"/><circle cx="12" cy="10" r="3"/></symbol>
+      <symbol id="i-x" viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></symbol>
+      <symbol id="i-printer" viewBox="0 0 24 24"><path d="M6 9V2h12v7M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><path d="M6 14h12v8H6z"/></symbol>
+      <symbol id="i-gauge" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5"/><path d="m12 12 4-4"/></symbol>
+      <symbol id="i-undo" viewBox="0 0 24 24"><path d="M3 7v6h6"/><path d="M21 17a9 9 0 0 0-15-6.7L3 13"/></symbol>
+      <symbol id="i-cloud" viewBox="0 0 24 24"><path d="M17.5 19H9a7 7 0 1 1 6.7-9h1.8a4.5 4.5 0 0 1 0 9z"/></symbol>
+    </defs>
+  </svg>
+  <a class="skip-link" href="#main">Skip to content</a>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <a class="brand" href="#inventory" aria-label="Spool home"><span class="brand-mark"><svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="26" fill="currentColor"/><circle cx="32" cy="32" r="16" fill="none" stroke="var(--on-accent)" stroke-width="3" opacity=".5"/><circle cx="32" cy="32" r="7" fill="var(--on-accent)"/></svg></span><span class="brand-name">spool</span></a>
+      <nav aria-label="Main navigation">
+        <button class="nav-item active" data-page="inventory" aria-current="page"><svg class="i" aria-hidden="true"><use href="#i-layers"/></svg><span class="nav-text">Inventory</span> <b id="nav-count">0</b></button>
+        <button class="nav-item" data-page="history"><svg class="i" aria-hidden="true"><use href="#i-clock"/></svg><span class="nav-text">History</span></button>
+      </nav>
+      <div class="topbar-actions">
+        <span class="local-badge" title="Your inventory is stored on the Spool server and shared across devices"><i></i><span>Synced</span></span>
+        <button id="export-btn" class="sidebar-action" title="Export backup" aria-label="Export backup"><svg class="i" aria-hidden="true"><use href="#i-download"/></svg><span class="label">Export</span></button>
+        <button id="import-btn" class="sidebar-action" title="Import backup" aria-label="Import backup"><svg class="i" aria-hidden="true"><use href="#i-upload"/></svg><span class="label">Import</span></button>
+        <input type="file" id="import-file" accept="application/json,.json" hidden>
+        <button type="button" id="theme-toggle" class="button secondary" aria-label="Toggle dark mode" aria-pressed="false">☾ Dark</button>
       </div>
-    </header>
+    </div>
+    <span id="breadcrumb" hidden>Filament inventory</span>
+  </header>
+  <main id="main">
     <div class="content">
       <section class="page-heading">
         <div>
-          <p class="eyebrow">A LITTLE ORDER. MORE MAKING.</p>
-          <h1 id="page-title">Your filament, in focus<span>.</span></h1>
-          <p id="page-subtitle">Know what’s on hand. Make room for your next idea.</p>
-        </div><button class="button primary" id="add-spool">＋ <span>Add filament</span></button>
+          <h1 id="page-title">Filament inventory</h1>
+          <p id="page-subtitle">Know what’s on hand before you start your next print.</p>
+        </div>
+        <button class="button primary" id="add-spool"><svg class="i" aria-hidden="true"><use href="#i-plus"/></svg> <span>Add filament</span></button>
       </section>
-      <div id="storage-warning" class="warning" hidden>Connecting to shared inventory…</div>
+      <div id="storage-warning" class="warning" role="alert" hidden>Connecting to shared inventory…</div>
       <section class="stats" aria-label="Inventory summary">
-        <article class="stat"><span class="stat-icon">▧</span>
+        <article class="stat"><span class="stat-icon"><svg class="i" aria-hidden="true"><use href="#i-layers"/></svg></span>
           <p>Total spools</p>
           <div id="stat-count">0 <small>spools</small></div><span class="stat-caption">In your collection</span>
         </article>
-        <article class="stat"><span class="stat-icon">◉</span>
+        <article class="stat"><span class="stat-icon"><svg class="i" aria-hidden="true"><use href="#i-gauge"/></svg></span>
           <p>Filament remaining</p>
           <div id="stat-weight">0 <small>kg</small></div><span class="stat-caption">Ready for your next print</span>
         </article>
-        <article class="stat"><span class="stat-icon">↘</span>
+        <button type="button" class="stat stat-link" id="stat-low-card" title="Show spools that are low or empty"><span class="stat-icon warn"><svg class="i" aria-hidden="true"><use href="#i-alert"/></svg></span>
           <p>Low on filament</p>
-          <div id="stat-low">0 <small>spools</small></div><span class="stat-caption">At or below 20% remaining</span>
-        </article>
-        <article class="stat"><span class="stat-icon">✓</span>
+          <div id="stat-low">0 <small>spools</small></div><span class="stat-caption">At or below 20% · click to filter</span>
+        </button>
+        <article class="stat"><span class="stat-icon"><svg class="i" aria-hidden="true"><use href="#i-check"/></svg></span>
           <p>Prints logged</p>
-          <div id="stat-prints">0 <small>prints</small></div><span class="stat-caption" id="stat-used">0 g put to good
-            use</span>
+          <div id="stat-prints">0 <small>prints</small></div><span class="stat-caption" id="stat-used">0 g put to good use</span>
         </article>
       </section>
       <section id="inventory-page">
         <div class="section-heading">
-          <h2>Filament library <span id="library-count">0</span></h2>
+          <h2>Filament library <span id="library-count" class="count-pill">0</span></h2>
           <div class="view-switcher" role="group" aria-label="Filament layout">
-            <button type="button" class="view-button" data-view="grid" aria-label="Grid view" title="Grid view">▦
-              <span>Grid</span></button>
-            <button type="button" class="view-button" data-view="list" aria-label="List view" title="List view">☷
-              <span>List</span></button>
+            <button type="button" class="view-button" data-view="grid" aria-label="Grid view" title="Grid view"><svg class="i" aria-hidden="true"><use href="#i-grid"/></svg><span>Grid</span></button>
+            <button type="button" class="view-button" data-view="list" aria-label="List view" title="List view"><svg class="i" aria-hidden="true"><use href="#i-list"/></svg><span>List</span></button>
           </div>
         </div>
-        <div class="toolbar"><label class="search"><span>⌕</span><input id="search" type="search"
-              placeholder="Search filament, brand, or location…" aria-label="Search filament"></label><select
-            id="material-filter" aria-label="Filter material">
-            <option value="">All materials</option>
-          </select><select id="brand-filter" aria-label="Filter brand">
-            <option value="">All brands</option>
-          </select>
-
-
+        <div class="toolbar">
+          <label class="search"><svg class="i" aria-hidden="true"><use href="#i-search"/></svg><input id="search" type="search" placeholder="Search name, brand, color, location…" aria-label="Search filament" autocomplete="off"></label>
+          <select id="material-filter" aria-label="Filter material"><option value="">All materials</option></select>
+          <select id="brand-filter" aria-label="Filter brand"><option value="">All brands</option></select>
+          <select id="stock-filter" aria-label="Filter stock level"><option value="">Any stock level</option><option value="low">Low or empty</option><option value="ok">Well stocked</option></select>
           <select id="sort" aria-label="Sort inventory">
             <option value="newest">Newest first</option>
             <option value="name">Name A–Z</option>
@@ -105,31 +115,30 @@
             <option value="name-desc">Name Z–A</option>
             <option value="brand">Brand A–Z</option>
             <option value="material">Material A–Z</option>
-          </select><button type="button" id="reset-filters" class="button secondary" hidden>Clear filters</button>
+          </select>
+          <button type="button" id="reset-filters" class="button secondary" hidden><svg class="i" aria-hidden="true"><use href="#i-x"/></svg> Clear</button>
         </div>
         <div id="spool-grid" class="spool-grid"></div>
         <div id="empty-state" class="empty-state" hidden>
-          <div class="empty-icon">◎</div>
+          <div class="empty-icon"><svg class="i" aria-hidden="true"><use href="#i-layers"/></svg></div>
           <h2>Your next idea starts with a spool.</h2>
-          <p>Add your first filament to start building your collection.</p><button class="button primary"
-            id="empty-add">＋ Add your first filament</button><button class="text-button" id="load-demo">Just exploring?
-            Try sample inventory</button>
+          <p>Add your first filament to start tracking what you have and what you use.</p>
+          <div class="empty-actions"><button class="button primary" id="empty-add"><svg class="i" aria-hidden="true"><use href="#i-plus"/></svg> Add your first filament</button><button class="text-button" id="load-demo">Just exploring? Try sample inventory</button></div>
         </div>
         <div id="no-results" class="empty-state" hidden>
-          <div class="empty-icon">⌕</div>
+          <div class="empty-icon"><svg class="i" aria-hidden="true"><use href="#i-search"/></svg></div>
           <h2>No matching filament</h2>
-          <p>Try another search or clear your filters.</p><button class="button secondary" id="clear-filters">Clear
-            filters</button>
+          <p>Try another search or clear your filters.</p><button class="button secondary" id="clear-filters">Clear filters</button>
         </div>
       </section>
       <section id="history-page" hidden>
         <div class="section-heading">
-          <h2>Print history <span id="history-count">0</span></h2>
-          <p>Every gram, accounted for.</p>
+          <h2>Print history <span id="history-count" class="count-pill">0</span></h2>
+          <p class="section-note">Every gram, accounted for.</p>
         </div>
         <div id="history-list"></div>
       </section>
-      <footer><span>Made for the things you’ll make.</span><span>SPOOL / FILAMENT STUDIO</span></footer>
+      <footer class="site-footer"><span>Spool · filament tracker</span><span><kbd>/</kbd> search · <kbd>N</kbd> new filament</span></footer>
     </div>
   </main>
   <dialog id="summary-dialog" aria-labelledby="summary-title">
@@ -138,91 +147,76 @@
         <p class="eyebrow">Filament summary</p>
         <h2 id="summary-title"></h2>
       </div>
-      <button type="button" class="icon-button close-dialog" aria-label="Close summary" autofocus>×</button>
+      <button type="button" class="icon-button close-dialog" aria-label="Close summary" autofocus><svg class="i" aria-hidden="true"><use href="#i-x"/></svg></button>
     </div>
     <div id="summary-content"></div>
     <div class="dialog-footer">
-      <button type="button" class="button secondary" id="summary-edit">Edit filament</button>
-      <button type="button" class="button" id="summary-log">＋ Log print</button>
+      <button type="button" class="button secondary" id="summary-edit"><svg class="i" aria-hidden="true"><use href="#i-edit"/></svg> Edit</button>
+      <button type="button" class="button primary" id="summary-log"><svg class="i" aria-hidden="true"><use href="#i-printer"/></svg> Log print</button>
     </div>
   </dialog>
-  <dialog id="spool-dialog">
+  <dialog id="spool-dialog" aria-labelledby="spool-dialog-title">
     <form id="spool-form">
       <div class="dialog-heading">
         <div>
-          <p class="eyebrow">YOUR COLLECTION</p>
+          <p class="eyebrow">Your collection</p>
           <h2 id="spool-dialog-title">Add filament</h2>
-        </div><button type="button" class="icon-button close-dialog" aria-label="Close">×</button>
+        </div><button type="button" class="icon-button close-dialog" aria-label="Close"><svg class="i" aria-hidden="true"><use href="#i-x"/></svg></button>
       </div><input id="spool-id" type="hidden">
-      <div class="form-grid"><label class="full">Filament name<input name="name" required maxlength="80"
-            placeholder="e.g. Matte Forest Green"></label><label>Brand<select id="brand-select" name="brand" required>
-            <option value="">Select a brand</option>
-          </select></label><label id="custom-brand-field" hidden>Custom brand<input id="custom-brand" name="customBrand"
-            maxlength="60" placeholder="Enter brand name" disabled></label><label>Material<select name="material"
-            required></select></label><label>Color name<input name="colorName" required maxlength="40"
-            placeholder="e.g. Forest green"></label><label for="spool-color">Spool color (Hex)<span
-            class="hex-color-control"><input id="color-preview" class="hex-color-preview" type="color" value="#527b65"
-              aria-label="Choose spool color" title="Click to choose a color"><input id="spool-color" type="text"
-              name="color" value="#527b65" required pattern="#[0-9a-fA-F]{6}" maxlength="7" placeholder="#527b65"
-              title="Enter # followed by six hexadecimal characters, e.g. #527b65" spellcheck="false"
-              autocapitalize="off" aria-describedby="color-help"></span><small id="color-help">Enter a Hex code or click
-            the swatch to choose a color.</small></label><label>Original filament (g)<input type="number" name="total"
-            min="1" max="100000" step="0.1" value="1000" required></label><label>Remaining filament (g)<input
-            type="number" name="remaining" min="0" max="100000" step="0.1" value="1000" required></label>
+      <div class="form-grid">
+        <label class="full">Filament name<input name="name" required maxlength="80" placeholder="e.g. Matte Forest Green"></label>
+        <label>Brand<select id="brand-select" name="brand" required><option value="">Select a brand</option></select></label>
+        <label id="custom-brand-field" hidden>Custom brand<input id="custom-brand" name="customBrand" maxlength="60" placeholder="Enter brand name" disabled></label>
+        <label>Material<select name="material" required></select></label>
+        <label>Color name<input name="colorName" required maxlength="40" placeholder="e.g. Forest green"></label>
+        <label for="spool-color">Spool color (Hex)<span class="hex-color-control"><input id="color-preview" class="hex-color-preview" type="color" value="#527b65" aria-label="Choose spool color" title="Click to choose a color"><input id="spool-color" type="text" name="color" value="#527b65" required pattern="#[0-9a-fA-F]{6}" maxlength="7" placeholder="#527b65" title="Enter # followed by six hexadecimal characters, e.g. #527b65" spellcheck="false" autocapitalize="off" aria-describedby="color-help"></span><small id="color-help">Type a hex code or click the swatch.</small></label>
+        <label>Original filament (g)<input type="number" name="total" min="1" max="100000" step="0.1" value="1000" required></label>
+        <label>Remaining filament (g)<input type="number" name="remaining" min="0" max="100000" step="0.1" value="1000" required></label>
         <fieldset class="full weight-measurement">
           <legend>Update from a scale</legend>
           <p>Weigh the spool with filament, then subtract the empty spool weight.</p>
-          <div class="form-grid"><label>Measured weight (g)<input type="number" name="measuredWeight" min="0"
-                max="200000" step="0.1" placeholder="Spool + filament"></label><label>Empty spool weight (g)<input
-                type="number" name="emptySpoolWeight" min="0" max="100000" step="0.1" placeholder="e.g. 250"></label>
+          <div class="form-grid">
+            <label>Measured weight (g)<input type="number" name="measuredWeight" min="0" max="200000" step="0.1" placeholder="Spool + filament"></label>
+            <label>Empty spool weight (g)<input type="number" name="emptySpoolWeight" min="0" max="100000" step="0.1" placeholder="e.g. 250"></label>
           </div>
-          <p id="measurement-preview" aria-live="polite">Optional. Leave measured weight blank to keep the remaining
-            weight above.</p>
+          <p id="measurement-preview" class="measure-preview" aria-live="polite">Optional. Leave measured weight blank to keep the remaining weight above.</p>
           <p id="last-measurement" hidden></p>
-        </fieldset><label>Diameter<select name="diameter">
-            <option value="1.75">1.75 mm</option>
-            <option value="2.85">2.85 mm</option>
-            <option value="3">3.00 mm</option>
-          </select></label><label>Storage location<input name="location" maxlength="60"
-            placeholder="e.g. Dry box A"></label><label class="full">Notes <span
-            class="optional">(optional)</span><textarea name="notes" maxlength="1000" rows="2"
-            placeholder="Print settings, drying notes, or anything useful…"></textarea></label>
+        </fieldset>
+        <label>Diameter<select name="diameter"><option value="1.75">1.75 mm</option><option value="2.85">2.85 mm</option><option value="3">3.00 mm</option></select></label>
+        <label>Storage location<input name="location" maxlength="60" placeholder="e.g. Dry box A"></label>
+        <label class="full">Notes <span class="optional">(optional)</span><textarea name="notes" maxlength="1000" rows="2" placeholder="Print settings, drying notes, or anything useful…"></textarea></label>
       </div>
       <p class="form-error" id="spool-error" role="alert"></p>
-      <div class="dialog-footer"><button class="button secondary close-dialog" type="button">Cancel</button><button
-          class="button primary" type="submit">Save filament</button></div>
+      <div class="dialog-footer"><button class="button secondary close-dialog" type="button">Cancel</button><button class="button primary" type="submit">Save filament</button></div>
     </form>
   </dialog>
-  <dialog id="usage-dialog">
+  <dialog id="usage-dialog" aria-labelledby="usage-title">
     <form id="usage-form">
       <div class="dialog-heading">
         <div>
-          <p class="eyebrow">MAKE SOMETHING GREAT</p>
-          <h2>Log a print</h2>
-        </div><button type="button" class="icon-button close-dialog" aria-label="Close">×</button>
+          <p class="eyebrow">Record usage</p>
+          <h2 id="usage-title">Log a print</h2>
+        </div><button type="button" class="icon-button close-dialog" aria-label="Close"><svg class="i" aria-hidden="true"><use href="#i-x"/></svg></button>
       </div>
       <p id="usage-summary" class="usage-summary"></p><input id="usage-spool-id" type="hidden">
-      <div class="form-grid"><label class="full">Print name<input name="name" required maxlength="100"
-            placeholder="e.g. Desk organizer"></label><label>Filament used (g)<input name="grams" type="number"
-            min="0.1" step="0.1" required placeholder="85"></label><label>Print date<input name="date" type="date"
-            required></label><label class="full">Notes <span class="optional">(optional)</span><textarea name="notes"
-            maxlength="1000" rows="3" placeholder="How did it turn out?"></textarea></label></div>
-      <p class="form-error" id="usage-error" role="alert"></p>
-      <div class="dialog-footer"><button type="button" class="button secondary close-dialog">Cancel</button><button
-          class="button primary" type="submit">Log print & update spool</button></div>
-    </form>
-  </dialog>
-  <dialog id="confirm-dialog">
-    <form method="dialog">
-      <div class="dialog-heading">
-        <h2 id="confirm-title"></h2>
+      <div class="form-grid">
+        <label class="full">Print name<input name="name" required maxlength="100" placeholder="e.g. Desk organizer"></label>
+        <label>Filament used (g)<input name="grams" type="number" min="0.1" step="0.1" required placeholder="85" inputmode="decimal"></label>
+        <label>Print date<input name="date" type="date" required></label>
+        <label class="full">Notes <span class="optional">(optional)</span><textarea name="notes" maxlength="1000" rows="3" placeholder="How did it turn out?"></textarea></label>
       </div>
-      <p id="confirm-message"></p>
-      <div class="dialog-footer"><button class="button secondary" value="cancel">Cancel</button><button
-          id="confirm-accept" class="button primary" value="confirm">Confirm</button></div>
+      <p class="form-error" id="usage-error" role="alert"></p>
+      <div class="dialog-footer"><button type="button" class="button secondary close-dialog">Cancel</button><button class="button primary" type="submit">Log print &amp; update spool</button></div>
     </form>
   </dialog>
-  <div id="toast" role="status" class="toast" hidden></div>
+  <dialog id="confirm-dialog" aria-labelledby="confirm-title">
+    <form method="dialog">
+      <div class="dialog-heading"><h2 id="confirm-title"></h2></div>
+      <p id="confirm-message"></p>
+      <div class="dialog-footer"><button class="button secondary" value="cancel">Cancel</button><button id="confirm-accept" class="button primary" value="confirm">Confirm</button></div>
+    </form>
+  </dialog>
+  <div id="toast" role="status" aria-live="polite" class="toast" hidden></div>
 </body>
 
 </html>
